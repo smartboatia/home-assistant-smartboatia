@@ -6,11 +6,13 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from custom_components.smartboatia.const import DOMAIN
 from custom_components.smartboatia.sensor import (
+    DESCRIPTIONS,
     FIXED_VALUE_KEYS,
     description_for,
     discovery_text,
@@ -93,6 +95,39 @@ async def test_message_feeds_the_precreated_entity(hass):
     ]
     assert len(sog_entities) == 1
     assert len(sensor_unique_ids(hass, entry)) == len(FIXED_UNIQUE_IDS) + 1
+
+
+async def test_sea_roughness_is_shown_like_the_app(hass):
+    """The app shows roughness times 1000; the sensor shows the same number."""
+    await setup_entry(hass)
+    FakeConnection.last.on_payload(make_message((13, 0.00033), (16, 992.0)))
+    await hass.async_block_till_done()
+    roughness = "sensor.smartboatia_boat_a1b2c3_sea_roughness"
+    assert hass.states.get(roughness).state == "0.33"
+    # the state keeps its value, only the display is rounded
+    pressure = "sensor.smartboatia_boat_a1b2c3_atmospheric_pressure"
+    assert hass.states.get(pressure).state == "992.0"
+    registry = er.async_get(hass)
+    assert registry.async_get(pressure).options["sensor"] == {
+        "suggested_display_precision": 0
+    }
+    assert registry.async_get(roughness).options["sensor"] == {
+        "suggested_display_precision": 1
+    }
+
+
+def test_every_numeric_sensor_has_a_display_precision():
+    """Without one Home Assistant shows the raw float (992.0 hPa as 992,00)."""
+    for (measurement, name), description in DESCRIPTIONS.items():
+        if description.device_class is SensorDeviceClass.ENUM or (
+            description.value_fn is not None
+            and description.translation_key != "sea_roughness"
+        ):
+            continue
+        assert description.suggested_display_precision is not None, (
+            measurement,
+            name,
+        )
 
 
 def test_fixed_list_matches_strings():
