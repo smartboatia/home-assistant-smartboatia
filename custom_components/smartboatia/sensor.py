@@ -75,6 +75,16 @@ def _flags(bits: dict[int, str]) -> Callable[[float], str]:
     return convert
 
 
+# The Hub sends sea roughness in sensor base units; the Smartboatia app shows it
+# multiplied by this factor, and so does the sensor (the same number in both places).
+SEA_ROUGHNESS_DISPLAY_SCALE = 1000
+
+
+def _sea_roughness(value: float) -> float:
+    # round away the float noise of the scaling (0.00033 * 1000 = 0.33000000000000002)
+    return round(value * SEA_ROUGHNESS_DISPLAY_SCALE, 6)
+
+
 @dataclass(frozen=True, kw_only=True)
 class SmartboatiaSensorDescription(SensorEntityDescription):
     """Sensor description with an optional conversion of the decoded value."""
@@ -96,58 +106,80 @@ def _d(key: str, **kw) -> SmartboatiaSensorDescription:
 DESCRIPTIONS: dict[tuple[str, str], SmartboatiaSensorDescription] = {
     ("voltage", "voltage"): _d(
         "board_voltage",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         state_class=_M,
     ),
     ("heading", "true_heading"): _d(
-        "heading", native_unit_of_measurement=DEGREE, state_class=_ANGLE
+        "heading",
+        suggested_display_precision=0,
+        native_unit_of_measurement=DEGREE,
+        state_class=_ANGLE,
     ),
-    ("sea_roughness", "roughness"): _d("sea_roughness", state_class=_M),
+    ("sea_roughness", "roughness"): _d(
+        "sea_roughness",
+        state_class=_M,
+        suggested_display_precision=1,
+        value_fn=_sea_roughness,
+    ),
     ("wind", "speed"): _d(
         "wind_speed",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.WIND_SPEED,
         native_unit_of_measurement=UnitOfSpeed.KNOTS,
         state_class=_M,
     ),
     ("wind", "direction"): _d(
         "wind_direction",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.WIND_DIRECTION,
         native_unit_of_measurement=DEGREE,
         state_class=_ANGLE,
     ),
     ("wind", "rel_angle"): _d(
-        "wind_angle", native_unit_of_measurement=DEGREE, state_class=_ANGLE
+        "wind_angle",
+        suggested_display_precision=0,
+        native_unit_of_measurement=DEGREE,
+        state_class=_ANGLE,
     ),
     ("water_depth", "depth"): _d(
         "water_depth",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.DISTANCE,
         native_unit_of_measurement=UnitOfLength.METERS,
         state_class=_M,
     ),
     ("atmospheric_pressure", "pressure"): _d(
         "atmospheric_pressure",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
         native_unit_of_measurement=UnitOfPressure.HPA,
         state_class=_M,
     ),
     ("stw", "speed"): _d(
         "speed_through_water",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.SPEED,
         native_unit_of_measurement=UnitOfSpeed.KNOTS,
         state_class=_M,
     ),
     ("sog", "speed"): _d(
         "speed_over_ground",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.SPEED,
         native_unit_of_measurement=UnitOfSpeed.KNOTS,
         state_class=_M,
     ),
     ("cog", "course"): _d(
-        "course_over_ground", native_unit_of_measurement=DEGREE, state_class=_ANGLE
+        "course_over_ground",
+        suggested_display_precision=0,
+        native_unit_of_measurement=DEGREE,
+        state_class=_ANGLE,
     ),
     ("water_temperature", "temperature"): _d(
         "water_temperature",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=_M,
@@ -160,110 +192,143 @@ DESCRIPTIONS: dict[tuple[str, str], SmartboatiaSensorDescription] = {
     ),
     ("battery", "voltage"): _d(
         "battery_voltage",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         state_class=_M,
     ),
     ("battery", "current"): _d(
         "battery_current",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=_M,
     ),
     ("battery", "temperature"): _d(
         "battery_temperature",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=_M,
     ),
     ("battery", "soc"): _d(
         "battery_charge",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=_M,
     ),
     ("battery", "soh"): _d(
         "battery_health",
+        suggested_display_precision=0,
         native_unit_of_measurement=PERCENTAGE,
         state_class=_M,
         entity_category=_DIAG,
     ),
     ("freshwater", "level"): _d(
-        "freshwater_level", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "freshwater_level",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("fuel", "level"): _d(
-        "fuel_level", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "fuel_level",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("blackwater", "level"): _d(
-        "blackwater_level", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "blackwater_level",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("engine_n2k", "engine_speed"): _d(
         "engine_speed",
+        suggested_display_precision=0,
         native_unit_of_measurement=REVOLUTIONS_PER_MINUTE,
         state_class=_M,
     ),
     ("engine_n2k", "boost_pressure"): _d(
         "engine_boost_pressure",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=_M,
     ),
     ("engine_n2k", "tilt_trim"): _d(
-        "engine_tilt_trim", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "engine_tilt_trim",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("engine_n2k", "coolant_temperature"): _d(
         "engine_coolant_temperature",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=_M,
     ),
     ("engine_n2k", "oil_pressure"): _d(
         "engine_oil_pressure",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=_M,
     ),
     ("engine_n2k", "oil_temperature"): _d(
         "engine_oil_temperature",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=_M,
     ),
     ("engine_n2k", "alternator_voltage"): _d(
         "engine_alternator_voltage",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         state_class=_M,
     ),
     ("engine_n2k", "fuel_rate"): _d(
         "engine_fuel_rate",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_HOUR,
         state_class=_M,
     ),
     ("engine_n2k", "total_engine_hours"): _d(
         "engine_hours",
+        suggested_display_precision=1,
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.HOURS,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     ("engine_n2k", "fuel_pressure"): _d(
         "engine_fuel_pressure",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=_M,
     ),
     ("engine_n2k", "coolant_pressure"): _d(
         "engine_coolant_pressure",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=_M,
     ),
     ("engine_n2k", "engine_load"): _d(
-        "engine_load", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "engine_load",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("engine_n2k", "engine_torque"): _d(
-        "engine_torque", native_unit_of_measurement=PERCENTAGE, state_class=_M
+        "engine_torque",
+        suggested_display_precision=0,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=_M,
     ),
     ("engine_n2k", "discrete_status_1"): _d(
         "engine_status_1",
@@ -283,12 +348,14 @@ DESCRIPTIONS: dict[tuple[str, str], SmartboatiaSensorDescription] = {
     ),
     ("transmission", "oil_pressure"): _d(
         "transmission_oil_pressure",
+        suggested_display_precision=2,
         device_class=SensorDeviceClass.PRESSURE,
         native_unit_of_measurement=UnitOfPressure.BAR,
         state_class=_M,
     ),
     ("transmission", "oil_temperature"): _d(
         "transmission_oil_temperature",
+        suggested_display_precision=0,
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=_M,
@@ -323,7 +390,11 @@ def description_for(key: ValueKey) -> SmartboatiaSensorDescription | None:
         translation_key = "course_over_ground_magnetic"
     elif measurement == "cog" and variant != "true":
         return None
-    return replace(base, key="_".join(part for part in key if part) , translation_key=translation_key)
+    return replace(
+        base,
+        key="_".join(part for part in key if part),
+        translation_key=translation_key,
+    )
 
 
 # Variants (wind reference, course orientation) of the values without an instance

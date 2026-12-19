@@ -23,6 +23,9 @@ First version.
 - Sensors without an instance number exist from setup on and are unavailable until
   their value arrives; Home Assistant shows one notification when batteries, tanks,
   engines or transmissions are found for the first time.
+- Every numeric sensor suggests a display precision (atmospheric pressure in whole
+  hPa, voltages with two decimals, speeds and depth with one). Sea roughness is shown
+  multiplied by 1000 with one decimal, the same number as in the Smartboatia app.
 - Repair issue "Smartboatia Hub update needed" when the Hub sends the legacy data
   format (Hub 1.49.0 or newer is required).
 - English and German translations, diagnostics with secrets and position redacted.
