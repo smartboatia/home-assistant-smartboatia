@@ -132,13 +132,17 @@ so you can see how old the data is.
 | Water depth | m |
 | Water temperature | °C |
 | Atmospheric pressure | hPa |
-| Sea roughness | no unit |
+| Sea roughness (the same number as in the Smartboatia app) | no unit |
 | Board voltage (Hub supply) | V |
 | Boat state (dwelling, docked, anchored, sailing, motoring, ...) | |
 | Battery bank N: voltage, current, temperature, charge, health | V, A, °C, % |
 | Fresh water, fuel and black water tank N: level | % |
 | Engine N: speed, boost pressure, tilt/trim, coolant and oil temperature, oil and fuel and coolant pressure, alternator voltage, fuel rate, hours, load, torque, status 1 and 2 | rpm, bar, °C, V, L/h, h, % |
 | Transmission N: gear, oil pressure, oil temperature | bar, °C |
+
+Each sensor suggests how many decimals to show (for example pressure in whole hPa,
+voltages with two decimals). Home Assistant keeps the full value; you can change the
+display precision per entity in its settings.
 
 `N` is the NMEA 2000 instance number as the Hub reports it (starting at 0). Which
 instance entities you get depends on what is on your boat's bus; the other entities
@@ -182,6 +186,12 @@ this version; they will be added in a future release.
   cannot be told from a live one. After a Home Assistant restart such a replayed
   message is shown for up to ten minutes. During normal operation a boat that goes
   offline still becomes unavailable ten minutes after its last live message.
+- **Some values unavailable, others live** (for example wind, depth and water
+  temperature unavailable, but board voltage, pressure and position live): this is
+  normal while the instruments on board are switched off, for example in the
+  harbour. These values come from the NMEA 2000 bus; the Hub only sends what the bus
+  delivers, and a value that is not sent is shown as unavailable, never as zero.
+  They come back with the next message once the instruments are on.
 - **Entities missing**: entities for batteries, tanks, engines and so on appear
   when the Hub reports them for the first time, within about a minute. Entities
   for speed, wind, depth and the like always exist and stay unavailable while there
